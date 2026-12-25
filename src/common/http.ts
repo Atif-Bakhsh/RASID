@@ -86,6 +86,12 @@ export class ApiExceptionFilter implements ExceptionFilter {
         }
         if (body.details !== undefined) details = body.details;
       }
+    } else if (pgCode(exception)?.startsWith('22')) {
+      // PostgreSQL class 22: the value itself is invalid, such as a NUL character.
+      status = 400;
+      code = 'VALIDATION_ERROR';
+      message = 'The request contains an invalid value.';
+      messageAr = 'يحتوي الطلب على قيمة غير صالحة.';
     } else if (['23505', '23503'].includes(pgCode(exception) ?? '')) {
       status = 409;
       code = 'CONFLICT';
@@ -95,7 +101,7 @@ export class ApiExceptionFilter implements ExceptionFilter {
       typeof exception === 'object' &&
       exception !== null &&
       'status' in exception &&
-      [400, 413].includes(Number(exception.status))
+      [400, 413, 415].includes(Number(exception.status))
     ) {
       status = Number(exception.status);
       code = status === 413 ? 'PAYLOAD_TOO_LARGE' : 'VALIDATION_ERROR';
