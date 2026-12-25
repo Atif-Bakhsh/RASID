@@ -55,7 +55,7 @@ export class ImportsService {
       accountId,
       contentHash,
     });
-    if (previous) return this.present(previous);
+    if (previous?.status === 'COMMITTED') return this.present(previous);
     const categories = await this.categories.list(userId);
     const rows = parsePreview(
       file.buffer,
@@ -83,6 +83,14 @@ export class ImportsService {
         row.status = 'DUPLICATE';
         row.errors = ['DUPLICATE_IN_ACCOUNT'];
       }
+    }
+    if (previous) {
+      // Transactions may have changed since the last preview of this file.
+      await this.imports.update(
+        { id: previous.id, status: 'PREVIEW' },
+        { rows },
+      );
+      return this.get(userId, previous.id);
     }
     const filename = [...(file.originalname.split(/[\\/]/).pop() ?? 'demo.csv')]
       .filter(

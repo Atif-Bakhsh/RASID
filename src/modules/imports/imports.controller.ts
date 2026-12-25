@@ -36,6 +36,8 @@ export class ImportsController {
   @Throttle({ default: { limit: 20, ttl: 60000 } })
   @UseInterceptors(
     FileInterceptor('file', {
+      // Browsers send filenames as UTF-8; the default would garble Arabic names.
+      defParamCharset: 'utf8',
       // Busboy counts the closing boundary toward partsLimit; file/field limits enforce one file.
       limits: { fileSize: MAX_CSV_BYTES, files: 1, fields: 0, parts: 2 },
     }),
