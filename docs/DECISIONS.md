@@ -21,6 +21,6 @@ No bank integration, real financial data, money movement, investment execution, 
 
 Amounts use two decimal places and travel as strings. Arithmetic uses PostgreSQL numeric or TypeScript bigint minor units. User locale/timezone are preferences; `postedAt` is a booking **date**, so it does not shift with browser timezones. Category parents organize the picker; budget totals do not automatically include descendants.
 
-Identical purchases on the same day can collide without a distinct `reference`; supply a stable reference when they are separate real-world demo records. Deleting or editing a committed transaction does not reset its import: repeating a committed import returns its original result, never resurrects edited/deleted records.
+Identical purchases on the same day can collide without a distinct `reference`; supply a stable reference when they are separate real-world demo records. Deleting or editing a committed transaction does not reset its import: repeating the same file returns its original result and never resurrects edited/deleted records. An edited row is still recognised in a different file that contains it. A deleted row is not, so importing it again from another file adds it back.
 
 Public deployment and a recorded demo require an actual hosting target and Atif's recording. The repo supplies the runnable backend, release configuration, and rehearsal guide; it cannot establish personal understanding or claim an unperformed deployment.
