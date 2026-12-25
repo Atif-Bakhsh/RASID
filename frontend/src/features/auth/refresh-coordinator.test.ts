@@ -67,4 +67,47 @@ describe('cross-tab refresh coordination', () => {
     await expect(pendingRefresh).resolves.toEqual(session);
     expect(mocks.refresh).not.toHaveBeenCalled();
   });
+
+  it.each([
+    { cause: 'a network failure', status: null, posted: [] },
+    { cause: 'a server error', status: 503, posted: [] },
+    {
+      cause: 'a rejected session',
+      status: 401,
+      posted: [{ type: 'refresh-failed' }],
+    },
+  ])('after $cause, tells other tabs $posted', async ({ status, posted }) => {
+    vi.resetModules();
+    const messages: unknown[] = [];
+    class FakeBroadcastChannel {
+      addEventListener() {}
+
+      postMessage(event: unknown) {
+        messages.push(event);
+      }
+    }
+    vi.stubGlobal('BroadcastChannel', FakeBroadcastChannel);
+    Object.defineProperty(navigator, 'locks', {
+      configurable: true,
+      value: {
+        request: (_name: string, run: () => Promise<unknown>) => run(),
+      },
+    });
+    const { ApiClientError } = await import('@/lib/api/errors');
+    const error = status
+      ? new ApiClientError(
+          {
+            error: { code: 'FAILED', message: 'Failed', messageAr: 'فشل' },
+            requestId: 'request',
+            timestamp: '2026-09-12T10:00:00.000Z',
+          },
+          status,
+        )
+      : new TypeError('Failed to fetch');
+    mocks.refresh.mockRejectedValueOnce(error);
+
+    const { coordinatedRefresh } = await import('./refresh-coordinator');
+    await expect(coordinatedRefresh()).rejects.toBe(error);
+    expect(messages).toEqual(posted);
+  });
 });

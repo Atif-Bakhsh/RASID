@@ -1,4 +1,5 @@
 import type { AuthSession } from '@/lib/api/contracts';
+import { ApiClientError } from '@/lib/api/errors';
 
 import { refresh } from './api';
 import { tokenStore } from './token-store';
@@ -59,7 +60,11 @@ async function performRefresh(): Promise<AuthSession> {
     publish({ type: 'session', session });
     return session;
   } catch (error) {
-    publish({ type: 'refresh-failed' });
+    // Only a rejected session signs every tab out. After a network failure the
+    // refresh cookie is still valid.
+    if (error instanceof ApiClientError && error.status === 401) {
+      publish({ type: 'refresh-failed' });
+    }
     throw error;
   }
 }
