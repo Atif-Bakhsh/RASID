@@ -114,7 +114,11 @@ export class TransactionsService {
         effective.amount = positiveAmount(effective.amount);
         Object.assign(transaction, dto, {
           amount: effective.amount,
-          fingerprint: fingerprint(effective),
+          // An imported row keeps the fingerprint of its CSV row, so another file
+          // that contains the same row is still recognised after an edit.
+          fingerprint: transaction.importId
+            ? transaction.fingerprint
+            : fingerprint(effective),
         });
         return manager.save(Transaction, transaction);
       });

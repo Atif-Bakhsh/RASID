@@ -50,7 +50,7 @@ export function setupApp(app: NestExpressApplication) {
       'X-Request-ID',
       'X-RASID-Client',
     ],
-    exposedHeaders: ['X-Request-ID', 'X-RASID-Data'],
+    exposedHeaders: ['X-Request-ID', 'X-RASID-Data', 'Retry-After'],
     methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
   });
   app.useGlobalPipes(

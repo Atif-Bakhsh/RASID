@@ -72,7 +72,16 @@ export class AccountsService {
   }
 
   async remove(userId: string, id: string) {
-    const result = await this.accounts.delete({ id, userId });
-    if (!result.affected) notFound();
+    await this.accounts.manager.transaction(async (manager) => {
+      await this.owned(userId, id, manager);
+      // Imports without transactions hold nothing the user can still see.
+      await manager.query(
+        `DELETE FROM imports i WHERE i.account_id = $1 AND i.user_id = $2
+         AND NOT EXISTS (SELECT 1 FROM transactions t WHERE t.import_id = i.id)`,
+        [id, userId],
+      );
+      const result = await manager.delete(Account, { id, userId });
+      if (!result.affected) notFound();
+    });
   }
 }

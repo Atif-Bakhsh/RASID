@@ -1,8 +1,10 @@
 # RASID
 
+[![CI](https://github.com/Atif-Bakhsh/RASID/actions/workflows/ci.yml/badge.svg)](https://github.com/Atif-Bakhsh/RASID/actions/workflows/ci.yml)
+
 **Arabic-first personal financial clarity, built to make backend engineering inspectable.**
 
-RASID is a Next.js, NestJS, and PostgreSQL portfolio application. A user signs in, creates manual accounts, records or imports synthetic transactions, and sees monthly totals that reconcile to the stored rows. Every financial amount is a decimal string. Arabic category names, errors, and insight explanations are first-class API fields.
+RASID is a Next.js, NestJS, and PostgreSQL portfolio application. A user signs in, creates manual accounts, records or imports synthetic transactions, and sees monthly totals that reconcile to the stored rows. Every financial amount is a decimal string. The API returns category names, errors, and insight explanations in Arabic and English. CSV row errors are codes that the frontend translates.
 
 This is a demo-data system. It does not connect to banks, accept banking credentials, move money, trade, use live market feeds, or provide financial advice. The Arabic-first demonstration frontend lives in [`frontend/`](frontend/); its contracts remain documented in [FRONTEND_HANDOFF.md](docs/FRONTEND_HANDOFF.md).
 
@@ -16,7 +18,7 @@ docker compose up --build -d
 docker compose exec api node dist/database/seed-demo.js
 ```
 
-The opt-in seed reads `DEMO_EMAIL`, `DEMO_PASSWORD`, and `DEMO_MONTH` from `.env`. It never overwrites an existing user. The example credentials are **atif@example.test / Synthetic-Demo-Only-2026!** and the demonstration month is **September 2026**. These are intentionally public, local-demo credentials, not production secrets.
+The opt-in seed reads `DEMO_EMAIL`, `DEMO_PASSWORD`, and `DEMO_MONTH` from `.env`. It never overwrites an existing user. The example credentials are **atif@example.test / Synthetic-Demo-Only-2026!** and the demonstration month is **September 2026**, so choose 2026-09 on the overview page to see it. These are intentionally public, local-demo credentials, not production secrets.
 
 - Interactive API: [localhost:3000/docs](http://localhost:3000/docs)
 - OpenAPI JSON: [localhost:3000/openapi.json](http://localhost:3000/openapi.json)
@@ -30,8 +32,8 @@ PostgreSQL is bound to `127.0.0.1:55432`. The migration service finishes before 
 | Module       | Working behavior                                                                                                                                                           |
 | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Auth         | Register, login, rotating refresh cookie, logout, session list/revoke, immediate revocation of associated access tokens                                                    |
-| Accounts     | Create/list/details/update; typed accounts, supported currencies, dated balance snapshots; nonempty account deletion is rejected                                           |
-| Transactions | Create/update/delete, categorization, ownership, exact amounts, duplicate fingerprints, date/category/currency/direction filters, literal search, stable offset pagination |
+| Accounts     | Create/list/details/update; typed accounts, supported currencies, dated balance snapshots; an account with transactions cannot be deleted                                  |
+| Transactions | Create/update/delete, categorization, ownership, exact amounts, duplicate fingerprints, date/category/currency/direction filters, literal search, ordered offset pagination |
 | CSV imports  | Bounded UTF-8 upload, strict headers, row errors, preview persistence, file/account deduplication, explicit partial acceptance, transactional and idempotent commit        |
 | Categories   | Shared Arabic/English defaults and private user categories; one-level hierarchy                                                                                            |
 | Analytics    | Income, spending, net, category totals, previous-month comparison, separately labeled recurring obligation estimates                                                       |
@@ -108,7 +110,7 @@ The tests exercise ownership failures, invalid bodies, replayed tokens, decimal 
 
 ## Boundaries and limitations
 
-The API is implemented and reproducible locally. Public hosting, a recorded demo, and a green GitHub CI run require publishing this repository and configuring a hosting target; they are not claimed here.
+RASID runs locally with the steps above, and every push to `main` runs the backend, end-to-end, and frontend checks. There is no public API at the moment, so a hosted copy of the frontend alone cannot sign in.
 
 Only SAR/USD/EUR with two-decimal amounts are supported. Different currencies are never summed together. Balances are manual snapshots, not a reconstructed ledger. Date-only transaction booking dates determine calendar months; timezone is a user preference, not an implicit date conversion. Transfers, refunds linked to original purchases, debt amortization, and historical obligation payment tracking are outside this MVP.
 

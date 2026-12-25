@@ -736,6 +736,86 @@ describe('RASID real PostgreSQL HTTP contract', () => {
       ).result!.inserted,
     ).toBe(2);
   });
+  it('recognises an imported row in another file after it was edited', async () => {
+    const row = `2026-08-05,100.00,EXPENSE,POS 8841 STC,${food},`;
+    const first = body<ImportBody>(
+      await upload(`${csvHeader}\n${row}`).expect(201),
+    );
+    await api()
+      .post(`/api/v1/imports/${first.id}/commit`)
+      .set(auth())
+      .send({})
+      .expect(200);
+    const [{ id }] = await db.query<{ id: string }[]>(
+      'SELECT id FROM transactions WHERE import_id=$1',
+      [first.id],
+    );
+    await api()
+      .patch(`/api/v1/transactions/${id}`)
+      .set(auth())
+      .send({ merchant: 'STC' })
+      .expect(200);
+    const second = body<ImportBody>(
+      await upload(
+        `${csvHeader}\n${row}\n2026-08-06,1,EXPENSE,Later row,${food},`,
+      ).expect(201),
+    );
+    expect(second.summary).toMatchObject({ accepted: 1, duplicates: 1 });
+  });
+  it('refreshes an uncommitted preview after transactions change', async () => {
+    const values = {
+      accountId: account.id,
+      postedAt: '2026-08-07',
+      amount: '7.00',
+      direction: 'EXPENSE',
+      merchant: 'Stale preview',
+      categoryId: food,
+    };
+    const { id } = body<RecordBody>(
+      await api()
+        .post('/api/v1/transactions')
+        .set(auth())
+        .send(values)
+        .expect(201),
+    );
+    const csv = `${csvHeader}\n2026-08-07,7.00,EXPENSE,Stale preview,${food},`;
+    const before = body<ImportBody>(await upload(csv).expect(201));
+    expect(before.summary).toMatchObject({ accepted: 0, duplicates: 1 });
+    await api().delete(`/api/v1/transactions/${id}`).set(auth()).expect(204);
+    const after = body<ImportBody>(await upload(csv).expect(201));
+    expect(after.id).toBe(before.id);
+    expect(after.summary).toMatchObject({ accepted: 1, duplicates: 0 });
+  });
+  it('keeps Arabic filenames and deletes an account that only has a preview', async () => {
+    const empty = body<RecordBody>(
+      await api()
+        .post('/api/v1/accounts')
+        .set(auth())
+        .send(accountDto)
+        .expect(201),
+    );
+    const preview = body<ImportBody & { filename: string }>(
+      await upload(
+        `${csvHeader}\n2026-08-08,3,EXPENSE,Preview only,${food},`,
+        'كشف-سبتمبر.csv',
+        empty.id,
+      ).expect(201),
+    );
+    expect(preview.filename).toBe('كشف-سبتمبر.csv');
+    await api()
+      .delete(`/api/v1/accounts/${empty.id}`)
+      .set(auth(bob.accessToken))
+      .expect(404);
+    await api().delete(`/api/v1/accounts/${empty.id}`).set(auth()).expect(204);
+  });
+  it('answers unusable values and encodings with a client error', async () => {
+    await api().get('/api/v1/transactions?search=%00a').set(auth()).expect(400);
+    await api()
+      .post('/api/v1/auth/login')
+      .set('Content-Type', 'application/json; charset=iso-8859-1')
+      .send('{}')
+      .expect(415);
+  });
   it('rejects missing/oversized/wrong-type/foreign uploads and nonempty account deletion', async () => {
     await api()
       .post(`/api/v1/imports/accounts/${account.id}/preview`)
