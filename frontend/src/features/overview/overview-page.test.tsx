@@ -160,11 +160,14 @@ function setup() {
 }
 
 beforeEach(() => {
+  // The page opens on the current month, so keep it on the month of the fixtures.
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-09-13T12:00:00Z') });
   mocks.request.mockReset();
   mocks.request.mockImplementation(respond);
   mocks.userId = 'user-one';
 });
 afterEach(() => {
+  vi.useRealTimers();
   clients.splice(0).forEach((client) => client.clear());
 });
 
